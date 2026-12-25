@@ -51,6 +51,6 @@ printui.Config{
 
 ## Limits
 
-- Colors: `--primary` `--on` buttons and links, `--nav` name block, `--bg` `--panel` `--head` areas.
+- Colors: `--primary` `--on` buttons and links, `--bg` `--panel` `--head` areas. `.top{display:none}` hides the title line.
 - The drawing shows JPEG and PNG, a PDF shows only its name.
 - The summary of an order is in the language of `Products`.

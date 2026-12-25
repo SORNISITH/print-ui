@@ -37,10 +37,6 @@ const press = (e, fn) => {
   })
 }
 
-// The menu of small screens closes after a click on a link.
-const menu = document.querySelector(".menu"), openMenu = (open) => { $("nav").classList.toggle("open", open); menu.setAttribute("aria-expanded", $("nav").classList.contains("open")) }
-menu.onclick = () => openMenu()
-$("nav").onclick = (event) => { if (event.target.tagName == "A") openMenu(false) }
 $("error").onclick = () => say("")
 // reveal: the page comes when its data is here, so nothing jumps.
 const reveal = () => { document.querySelector("main").hidden = false }
