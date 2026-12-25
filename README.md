@@ -46,10 +46,11 @@ printui.Config{
 | --- | --- | --- |
 | `GET` | `/print?product=cards` | new order |
 | `GET` | `/print/order` | order of the customer, with code and phone |
-| `GET` | `/print/admin` | job list, needs `printapi.Config{Admin}` |
+| `GET` | `/print/admin?status=printing` | job list, needs `printapi.Config{Admin}` |
 | `GET` | `/print/web/print.css` `/print/web/print.js` | style and script |
 
 ## Limits
 
+- Colors: `--primary` `--on` buttons and links, `--nav` name block, `--bg` `--panel` `--head` areas.
 - The drawing shows JPEG and PNG, a PDF shows only its name.
 - The summary of an order is in the language of `Products`.

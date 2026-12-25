@@ -37,6 +37,18 @@ const press = (e, fn) => {
   })
 }
 
+// The menu of small screens closes after a click on a link.
+const menu = document.querySelector(".menu"), openMenu = (open) => { $("nav").classList.toggle("open", open); menu.setAttribute("aria-expanded", $("nav").classList.contains("open")) }
+menu.onclick = () => openMenu()
+$("nav").onclick = (event) => { if (event.target.tagName == "A") openMenu(false) }
+$("error").onclick = () => say("")
+// reveal: the page comes when its data is here, so nothing jumps.
+const reveal = () => { document.querySelector("main").hidden = false }
+// strip: key numbers, a missing value is a dash.
+const strip = (list) => $("cards").replaceChildren(...list.map(([name, value, look]) => { const c = make("div", null, "card"); c.append(make("div", t(name), "k"), make("div", value || "—", "v " + (look || ""))); return c }))
+const cell = (name, ...inside) => { const e = make("td", null, name); e.append(...inside); return e }
+for (const e of document.querySelectorAll("[data-p]")) e.placeholder = t(e.placeholder)
+
 let currency = "USD"
 const whole = () => ["KHR", "VND", "JPY", "KRW"].includes(currency) ? 1 : 100
 const money = (n) => new Intl.NumberFormat(S.lang, { style: "currency", currency, minimumFractionDigits: whole() == 1 ? 0 : 2, maximumFractionDigits: whole() == 1 ? 0 : 2 }).format(n / whole())
@@ -108,9 +120,9 @@ async function newOrder() {
         if (id != asked) return
         price = answer
         $("total").textContent = money(price.total)
-        $("due").textContent = t("ready") + " " + day(price.due)
+        $("due").textContent = day(price.due)
         say("")
-      } catch (error) { if (id == asked) { $("total").textContent = ""; $("due").textContent = t(error.message) } }
+      } catch (error) { if (id == asked) { $("total").textContent = $("due").textContent = "—"; say(error.message) } }
     }, 200)
   }
 
@@ -128,7 +140,7 @@ async function newOrder() {
     }
     svg.replaceChildren()
     svg.setAttribute("viewBox", [-edge, -edge, w + 2 * edge, h + 2 * edge].join(" "))
-    add("rect", { x: -b, y: -b, width: w + 2 * b, height: h + 2 * b, class: "paper" })
+    add("rect", { x: -b, y: -b, width: w + 2 * b, height: h + 2 * b, class: "sheet" })
     if (image) add("image", { x: -b, y: -b, width: w + 2 * b, height: h + 2 * b, href: image, preserveAspectRatio: "xMidYMid meet" })
     else {
       const name = $("file").files[0]?.name
@@ -181,6 +193,7 @@ async function newOrder() {
   const start = [...document.querySelectorAll('input[name="product"]')].find((e) => e.value == wanted)
   if (start) start.checked = true
   choose()
+  reveal()
 }
 
 function fill(list, rows) {
@@ -200,15 +213,17 @@ async function myOrder() {
     $("order").hidden = false
     $("show_code").textContent = o.code
     const names = Object.keys(steps).filter((s) => s != "cancelled"), at = names.indexOf(o.status)
-    $("steps").replaceChildren(...(at < 0 ? [make("li", t(steps[o.status]), "now")] : names.map((s, i) => {
-      const li = make("li", t(steps[s]), i < at || o.status == "done" ? "past" : i == at ? "now" : "")
-      if (i == at) li.setAttribute("aria-current", "step")
-      return li
-    })))
+    strip([["Now", t(steps[o.status])], ["Ready on", ["done", "cancelled"].includes(o.status) ? "" : day(o.due)], ["Price", money(o.price)], ["Paid", o.paid ? money(o.paid) : ""]])
+    $("steps").replaceChildren(...names.map((s, i) => {
+      const tr = make("tr", null, i == at ? "now" : "")
+      if (i == at) tr.setAttribute("aria-current", "step")
+      tr.append(cell("num muted", String(i + 1)), cell("", t(steps[s])), cell("num", i < at || o.status == "done" ? make("span", t("Done"), "badge ok") : i == at ? make("span", t("Now"), "badge info") : "—"))
+      return tr
+    }))
     $("message").textContent = o.message
     $("message").hidden = !o.message
     $("links").replaceChildren(...(o.links || []).map((l) => { const a = make("a", t(l.text), "button"); a.href = l.url; return a }))
-    fill($("facts"), [["What", o.summary], ["Ready on", ["done", "cancelled"].includes(o.status) ? "" : day(o.due)], ["Price", money(o.price)], ["Paid", o.paid ? money(o.paid) : ""], ["Delivery to", o.address], ["File", o.file_name], ["You want to change", o.answer]])
+    fill($("facts"), [["What", o.summary], ["Delivery to", o.address], ["File", o.file_name], ["You want to change", o.answer]])
     const early = o.status == "new" || o.status == "proof"
     $("checks").replaceChildren(...(early && o.checks ? o.checks.split("\n") : []).map((text) => make("li", t(text))))
     $("again").hidden = !early
@@ -223,7 +238,7 @@ async function myOrder() {
       const image = o.proof_type.startsWith("image/")
       $("proof_image").hidden = !image
       $("proof_link").hidden = image
-      if (image) $("proof_image").src = picture
+      if (image) { $("proof_image").src = picture; await $("proof_image").decode().catch(() => {}) }
       else $("proof_link").href = picture
     }
   }
@@ -246,40 +261,57 @@ async function myOrder() {
     $("file").value = ""
   })
   $("other").onclick = () => { sessionStorage.removeItem("print-order"); $("order").hidden = true; $("find").hidden = false; say("") }
-  if (who) load().catch((error) => { sessionStorage.removeItem("print-order"); say(error.message) })
+  if (who) load().catch((error) => { sessionStorage.removeItem("print-order"); say(error.message) }).finally(reveal)
+  else reveal()
 }
 
 async function shop() {
   let page = 1, open = null
   const names = { "": "All open", ...steps, new: "Check the file", proof: "Waiting for a yes", done: "Handed over" }
   const next = { new: ["approved", "The customer said yes here"], proof: ["approved", "The customer said yes here"], approved: ["printing", "Start printing"], printing: ["finishing", "Printed, now finish it"], finishing: ["ready", "It is ready"], ready: ["done", "Handed over"] }
-  for (const s in names) { const e = make("option", t(names[s])); e.value = s; $("status").append(e) }
+  const look = { ready: "ok", new: "warn", proof: "warn", printing: "info", finishing: "info", cancelled: "bad" }
+  let tab = new URLSearchParams(location.search).get("status")
+  if (!Object.hasOwn(names, tab ?? "?")) tab = ""
+  for (const s in names) {
+    const b = make("button", t(names[s]), s == tab ? "on" : "")
+    b.type = "button"
+    b.setAttribute("aria-pressed", s == tab)
+    b.onclick = () => {
+      tab = s
+      for (const other of $("status").children) { other.classList.toggle("on", other == b); other.setAttribute("aria-pressed", other == b) }
+      history.replaceState(null, "", s ? "?status=" + s : location.pathname)
+      $("q").value = ""; page = 1
+      load().catch((error) => say(error.message))
+    }
+    $("status").append(b)
+  }
   currency = (await api("GET", "/products").catch(() => ({ currency }))).currency
 
+  let asked = 0
   const load = async () => {
-    const orders = await api("GET", "/admin/orders?" + new URLSearchParams({ status: $("status").value, q: $("q").value, page }))
+    const id = ++asked, orders = await api("GET", "/admin/orders?" + new URLSearchParams({ status: tab, q: $("q").value, page }))
+    if (id != asked) return
     const now = new Date(), today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
     $("rows").replaceChildren(...orders.map((o) => {
-      const tr = make("tr"), what = make("td"), button = make("button", o.code, "link"), left = o.price - o.paid, who = make("td", o.name)
+      const tr = make("tr"), what = make("td", null, "wrap"), button = make("button", o.code, "link"), left = o.price - o.paid, who = make("td", o.name, "ph-hide")
       button.type = "button"
       button.onclick = () => show(o, true)
       what.append(button, make("small", o.summary))
       who.append(make("small", o.phone))
       const due = make("td", day(o.due), o.due <= today && !["ready", "done", "cancelled"].includes(o.status) ? "late" : "")
-      const step = make("td"); step.append(make("span", t(names[o.status]), "step " + o.status))
+      const step = make("td"); step.append(make("span", t(names[o.status]), "badge " + (look[o.status] || "")))
       if (o.answer || o.checks && o.status == "new") step.append(make("small", t(o.answer ? "The customer wants a change" : "Look at the file")))
-      tr.append(due, what, who, step, make("td", left > 0 && o.status != "cancelled" ? money(left) : "", "n"))
+      tr.append(due, what, who, step, make("td", left > 0 && o.status != "cancelled" ? money(left) : "—", "num ph-hide"))
       return tr
     }))
     $("empty").hidden = orders.length > 0
-    $("more").hidden = orders.length < 50
+    $("next_page").hidden = orders.length < 50
   }
   const show = (o, start) => {
     open = o
     $("job_error").textContent = ""
     $("job_code").textContent = o.code
-    $("job_summary").textContent = o.summary
-    fill($("facts"), [["Step", t(names[o.status])], ["Customer", o.name + ", " + o.phone], ["Delivery to", o.address], ["Note", o.note], ["The customer wants to change", o.answer], ["File", o.file_name], ["Ready on", day(o.due)]])
+    fill($("facts"), [["What", o.summary], ["Step", t(names[o.status])], ["Customer", o.name + ", " + o.phone], ["Delivery to", o.address], ["Note", o.note], ["The customer wants to change", o.answer], ["File", o.file_name], ["Ready on", day(o.due)]])
     $("checks").replaceChildren(...(o.checks ? o.checks.split("\n") : []).map((text) => make("li", t(text))))
     const path = S.api + "/admin/orders/" + encodeURIComponent(o.code)
     $("download").href = path + "/file"; $("download").hidden = !o.file_name
@@ -288,13 +320,12 @@ async function shop() {
     $("price").value = o.price / whole(); $("paid").value = o.paid / whole(); $("due").value = o.due; $("message").value = o.message; $("shop_note").value = o.shop_note || ""
     $("next").hidden = !next[o.status]
     if (next[o.status]) $("next").textContent = t(next[o.status][1])
-    $("next").classList.toggle("plain", o.status == "new" || o.status == "proof")
+    $("next").classList.toggle("go", o.status != "new" && o.status != "proof")
     $("cancel").hidden = ["done", "cancelled"].includes(o.status)
     if (start) $("job_box").showModal()
   }
   const change = async (body) => { show(await api("PUT", "/admin/orders/" + encodeURIComponent(open.code), body)); await load() }
   press($("filter"), async () => { page = 1; await load() })
-  $("status").onchange = () => { $("q").value = ""; page = 1; load().catch((error) => say(error.message)) }
   press($("more"), async () => { page++; await load() })
   press($("save"), () => change({ price: Math.round($("price").value * whole()), paid: Math.round($("paid").value * whole()), due: $("due").value, message: $("message").value, shop_note: $("shop_note").value }))
   press($("next"), () => change(next[open.status][0] == "approved" ? { agreed: true } : { status: next[open.status][0] }))
