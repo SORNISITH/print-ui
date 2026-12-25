@@ -35,6 +35,15 @@ printui.Config{
 }
 ```
 
+## Theme
+
+Colors, font, gap, corners, borders and shadows come from [theme-ui](https://github.com/SORNISITH/theme-ui). Without it: the default look, light or dark.
+
+```go
+themeui.New(themeui.Config{Router: router, Theme: themeui.Nord}).Init() // all UI modules
+printui.Config{CSS: themeui.Dracula.CSS()}   // only this one
+```
+
 ## API
 
 - `printui.New(config Config) *Module`
