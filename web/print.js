@@ -207,6 +207,7 @@ async function myOrder() {
     })))
     $("message").textContent = o.message
     $("message").hidden = !o.message
+    $("links").replaceChildren(...(o.links || []).map((l) => { const a = make("a", t(l.text), "button"); a.href = l.url; return a }))
     fill($("facts"), [["What", o.summary], ["Ready on", ["done", "cancelled"].includes(o.status) ? "" : day(o.due)], ["Price", money(o.price)], ["Paid", o.paid ? money(o.paid) : ""], ["Delivery to", o.address], ["File", o.file_name], ["You want to change", o.answer]])
     const early = o.status == "new" || o.status == "proof"
     $("checks").replaceChildren(...(early && o.checks ? o.checks.split("\n") : []).map((text) => make("li", t(text))))
