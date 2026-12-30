@@ -1,5 +1,7 @@
 # print-ui: Pages for print-api
 
+**[Example](https://sornisith.github.io/example/print-ui)**
+
 Three pages for `print-api`: order with a live drawing of the paper and its cut line, follow the order and check the preview, and the job list of the shop.
 
 ![Order page](screenshot.png)
