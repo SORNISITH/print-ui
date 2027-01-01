@@ -56,10 +56,10 @@ func main() {
 	api := r.Group("/api/print")
 	api.GET("/products", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
-			"currency": "USD",
+			"currency": "USD", "max_size": 100 << 20, "rush_percent": 50,
 			"products": []gin.H{
-				{"id": "cards", "name": "Name cards", "sizes": []gin.H{{"w": 90, "h": 54}}, "options": []any{}},
-				{"id": "flyers", "name": "Flyers A5", "sizes": []gin.H{{"w": 148, "h": 210}}, "options": []any{}},
+				{"id": "cards", "name": "Name cards", "unit": "piece", "sizes": []gin.H{{"w": 90, "h": 54}}, "max": []int{0, 0}, "bleed": 3, "dpi": 300, "days": 2, "amounts": []int{100, 200, 500}, "options": []any{}},
+				{"id": "flyers", "name": "Flyers A5", "unit": "piece", "sizes": []gin.H{{"w": 148, "h": 210}}, "max": []int{297, 420}, "bleed": 3, "dpi": 300, "days": 2, "amounts": []int{100, 500, 1000}, "options": []any{}},
 			},
 		})
 	})
